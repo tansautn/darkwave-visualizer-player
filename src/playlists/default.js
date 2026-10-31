@@ -8,6 +8,28 @@
  * @FILE       : default.js
  * @CREATED    : 17:44 , 06/Dec/2024
  */
+const NO_CDN_USE_PROXY = true;
+const CDN_HOST_NAME = 'cdn.zuko.pro';
+export const createTrackItem = (track, trackId, checkId) => {
+  let curId = checkId(trackId);
+  if(typeof track === 'string') {
+    return {id : curId, title : track.split('/').pop(), url : track, type : track.startsWith('http') ? 'remote' : 'local'};
+  }
+  track.id = curId;
+  track.urlRaw = track.url;
+  track.urlObject = new URL(track.urlRaw);
+  track.url = decodeURI(track.url);
+  track.type = track.url.startsWith('http') ? 'remote' : 'local';
+  if ((track.type === 'remote') && NO_CDN_USE_PROXY && (track.urlObject.hostname !== CDN_HOST_NAME)) {
+    track.url = `https://ipdb2.zuko.pro/api/proxy?uri=${track.url}`;
+  }
+  if(!Object.prototype.hasOwnProperty.call(track, 'title')) {
+    track.title = track.url.split('/').pop();
+  }
+  delete track.urlObject;delete track.urlRaw;
+  return track;
+};
+
 export function createPlaylistFromArray(playlist) {
   let id = 0;
   let ids = [];
@@ -21,19 +43,7 @@ export function createPlaylistFromArray(playlist) {
     }
     return id;
   };
-  return playlist.map(track => {
-    let curId = checkId(id);
-    if(typeof track === 'string') {
-      return {id : curId, title : track.split('/').pop(), url : track, type : track.startsWith('http') ? 'remote' : 'local'};
-    }
-    track.id = curId;
-    track.url = decodeURI(track.url);
-    track.type = track.url.startsWith('http') ? 'remote' : 'local';
-    if(!Object.prototype.hasOwnProperty.call(track, 'title')) {
-      track.title = track.url.split('/').pop();
-    }
-    return track;
-  });
+  return playlist.map(track => createTrackItem(track, id, checkId));
 }
 
 
