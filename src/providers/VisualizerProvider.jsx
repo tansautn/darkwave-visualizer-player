@@ -25,6 +25,7 @@ import React, {createContext, useCallback, useContext, useEffect, useMemo, useRe
 import {MilkdropBackend} from '@/visualizer/backends/MilkdropBackend';
 import {ShaderBackend} from '@/visualizer/backends/ShaderBackend';
 import {DEFAULT_VISUALIZER_CONFIG} from '@/visualizer/config';
+import {isWebAudioTapUnsafe} from '@/utils/platform';
 import {useInteraction} from './InteractionProvider.jsx';
 import {usePlayback} from './PlaybackProvider.jsx';
 
@@ -77,6 +78,8 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
   const [frozen, setFrozen] = useState(false);
   const [shufflePresets, setShufflePresetsState] = useState(config.shufflePresets);
   const [currentPresetName, setCurrentPresetName] = useState(null);
+  const [isCurrentBlacklisted, setIsCurrentBlacklisted] = useState(false);
+  const [blacklistVersion, setBlacklistVersion] = useState(0); // bump → Settings list re-renders
   const [error, setError] = useState(null);
   const [options, setOptionsState] = useState(() => pickRuntimeOptions(config));
   const optionsRef = useRef(options);
@@ -140,6 +143,12 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
         setError('Canvas element not found');
         return;
       }
+      /* On iOS/Safari we must NOT pull <audio> through Web Audio: it makes the
+         audible path run through the AudioContext, which drifts pitch under
+         heavy frames, suspends on lockscreen, and blocks AirPlay. There we let
+         <audio> play natively and skip the tap — the visualizer runs time-based.
+         The AudioContext is still created because butterchurn needs one. */
+      const skipTap = isWebAudioTapUnsafe();
       try {
         if(!audioContextRef.current) {
           const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -148,24 +157,28 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
             try { await audioContextRef.current.resume(); }
             catch(e) { console.warn('AudioContext resume failed', e); }
           }
-          delayNodeRef.current = audioContextRef.current.createDelay();
-          delayNodeRef.current.delayTime.value = 0.1;
-          delayNodeRef.current.connect(audioContextRef.current.destination);
+          if(!skipTap) {
+            delayNodeRef.current = audioContextRef.current.createDelay();
+            delayNodeRef.current.delayTime.value = 0.1;
+            delayNodeRef.current.connect(audioContextRef.current.destination);
+          }
         }
 
         /* both A/B audio elements must be routed so slot swaps stay audible.
            createMediaElementSource can only be called once per <audio>
            element per AudioContext, so we cache the source nodes. */
-        for(const slot of ['a', 'b']) {
-          const el = audioRefs[slot]?.current;
-          if(el && !sourceNodesRef.current[slot]) {
-            try {
-              const node = audioContextRef.current.createMediaElementSource(el);
-              node.connect(delayNodeRef.current);
-              sourceNodesRef.current[slot] = node;
-            }
-            catch(e) {
-              console.warn(`Failed to create MediaElementSource for slot ${slot}`, e);
+        if(!skipTap) {
+          for(const slot of ['a', 'b']) {
+            const el = audioRefs[slot]?.current;
+            if(el && !sourceNodesRef.current[slot]) {
+              try {
+                const node = audioContextRef.current.createMediaElementSource(el);
+                node.connect(delayNodeRef.current);
+                sourceNodesRef.current[slot] = node;
+              }
+              catch(e) {
+                console.warn(`Failed to create MediaElementSource for slot ${slot}`, e);
+              }
             }
           }
         }
@@ -176,6 +189,7 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
 
         backend.presetManager.subscribe('change', (preset) => {
           setCurrentPresetName(preset?.name ?? null);
+          setIsCurrentBlacklisted(preset?.name ? backend.presetManager.isBlacklisted(preset.name) : false);
         });
 
         if(config.useStartPreset && config.startPreset) {
@@ -185,7 +199,7 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
           backend.presetManager.nextPreset(0, {shuffle : true});
         }
 
-        if(delayNodeRef.current) {
+        if(!skipTap && delayNodeRef.current) {
           backend.connectAudio(delayNodeRef.current);
         }
 
@@ -264,6 +278,25 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
       backendRef.current?.presetManager.loadPreset(idOrName, optionsRef.current.blendTime);
       resetPresetCycle();
     },
+    toggleBlacklistPreset : () => {
+      const pm = backendRef.current?.presetManager;
+      if(!pm?.currentPreset) return;
+      const added = pm.toggleBlacklist(pm.currentPreset.name);
+      setIsCurrentBlacklisted(added);
+      setBlacklistVersion(v => v + 1);
+      if(added) {
+        pm.nextPreset(optionsRef.current.blendTime, {shuffle : shuffleRef.current});
+        resetPresetCycle();
+      }
+    },
+    getBlacklist : () => backendRef.current?.presetManager.getBlacklist() ?? [],
+    removeFromBlacklist : (name) => {
+      const pm = backendRef.current?.presetManager;
+      if(!pm || !pm.isBlacklisted(name)) return;
+      pm.toggleBlacklist(name); // removes it
+      setBlacklistVersion(v => v + 1);
+      if(pm.currentPreset?.name === name) setIsCurrentBlacklisted(false);
+    },
     freeze       : () => setFrozen(true),
     resume       : () => setFrozen(false),
     toggleFreeze : () => setFrozen(v => !v),
@@ -277,6 +310,7 @@ export const VisualizerProvider = ({children, config: userConfig}) => {
     canvasRef, config,
     ready, error,
     enabled, frozen, shufflePresets, currentPresetName, options,
+    isCurrentBlacklisted, blacklistVersion,
     listPresets : () => backendRef.current?.presetManager.list() ?? [],
     controls,
   };

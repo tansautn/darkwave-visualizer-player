@@ -4,13 +4,18 @@ import {CloudIcon, GripVertical, Music} from 'lucide-react';
 import {Input} from "@/components/ui/input";
 import {tokenizeTitle} from '@/utils/titleTokens';
 
-const renderTitle = (title) => tokenizeTitle(title).map((token, i) => (
-  token.isZuko
-    ? <img key={i} src="/zuko_disco_centered.svg?t=1" alt="Zuko" style={{height: '1.8em', verticalAlign: 'middle', display: 'inline-block', margin: '-12px'}} />
-    : token.text
+/* `useSvg` gates the animated disco mosaic for the "Zuko" token. Off → plain
+   text: when Animated title is disabled, and whenever the playlist is dimmed
+   (the animated SVG over the visualizer costs rendered frames). */
+const renderTitle = (title, useSvg) => tokenizeTitle(title).map((token, i) => (
+  token.isZuko && useSvg
+    ? <img key={i} src="/assets/zuko_disco_centered.svg?t=1" alt="Zuko" style={{height: '1.8em', verticalAlign: 'middle', display: 'inline-block', margin: '-12px'}} />
+    : token.isZuko ? 'Zuko' : token.text
 ));
 
-const Sidebar = ({ playlist, currentTrack, onTrackSelect, onReorder, playlistName, onPlaylistNameChange }) => {
+const Sidebar = ({ playlist, currentTrack, onTrackSelect, onReorder, playlistName, onPlaylistNameChange, effects = true, active = true }) => {
+  const useSvg = effects && active;
+
   const onDragEnd = (result) => {
     if (!result.destination) return;
     onReorder(result.source.index, result.destination.index);
@@ -50,7 +55,7 @@ const Sidebar = ({ playlist, currentTrack, onTrackSelect, onReorder, playlistNam
                       >
                         {track.type === 'local' ? <Music size={16} className="inline mr-2" /> :
                          track.type === 'soundcloud' ? <CloudIcon size={16} className="inline mr-2" /> : null}
-                        {renderTitle(track.title)}
+                        {renderTitle(track.title, useSvg)}
                       </div>
                     </li>
                   )}

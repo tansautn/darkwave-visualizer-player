@@ -15,7 +15,7 @@ const WelcomeScreen = () => {
     <div className="absolute inset-0 z-50 overflow-hidden">
       <video
         className="absolute inset-0 h-full w-full object-cover brightness-[0.45]"
-        src="/flower_loop.mp4"
+        src="/assets/flower_loop.mp4"
         autoPlay
         loop
         muted
@@ -27,7 +27,7 @@ const WelcomeScreen = () => {
         <SlashingTitle
           prefix="Zuko the"
           words={['Coder', 'DJ']}
-          className="text-white text-6xl md:text-8xl font-black mb-6 tracking-tight font-['Roboto_Mono',monospace] uppercase"
+          className="text-white text-7xl md:text-9xl font-black mb-6 tracking-tight font-['Casino3DMarquee',sans-serif] uppercase"
         />
 
         <p className="text-white/70 text-xl mb-2 animate-pulse">

@@ -12,8 +12,8 @@ import {usePlayback} from '@/providers/PlaybackProvider.jsx';
 import {usePlaylist} from '@/providers/PlaylistProvider.jsx';
 
 const ARTWORK = [
-  {src : '/og-image.png',              sizes : '512x512', type : 'image/png'},
-  {src : '/zuko_disco_centered.svg',   sizes : 'any',     type : 'image/svg+xml'},
+  {src : '/assets/og-image.png',            sizes : '512x512', type : 'image/png'},
+  {src : '/assets/zuko_disco_centered.svg', sizes : 'any',     type : 'image/svg+xml'},
 ];
 
 const hasMediaSession = () =>

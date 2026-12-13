@@ -8,7 +8,8 @@
  * @FILE       : default.js
  * @CREATED    : 17:44 , 06/Dec/2024
  */
-const NO_CDN_USE_PROXY = true;
+const REVERSE_PROXY_URL = import.meta.env.VITE_REVERSE_PROXY_URL;
+const NO_CDN_USE_PROXY = !!REVERSE_PROXY_URL;
 const CDN_HOST_NAME = 'cdn.zuko.pro';
 export const createTrackItem = (track, trackId, checkId) => {
   let curId = checkId(trackId);
@@ -21,7 +22,8 @@ export const createTrackItem = (track, trackId, checkId) => {
   track.url = decodeURI(track.url);
   track.type = track.url.startsWith('http') ? 'remote' : 'local';
   if ((track.type === 'remote') && NO_CDN_USE_PROXY && (track.urlObject.hostname !== CDN_HOST_NAME)) {
-    track.url = `https://ipdb2.zuko.pro/api/proxy?uri=${track.url}`;
+    track.url = `${REVERSE_PROXY_URL}?uri=${encodeURIComponent(track.urlRaw)}`;
+    console.log('URLproxy:',track.url);
   }
   if(!Object.prototype.hasOwnProperty.call(track, 'title')) {
     track.title = track.url.split('/').pop();

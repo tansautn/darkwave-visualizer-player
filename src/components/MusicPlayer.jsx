@@ -54,7 +54,7 @@ const MusicPlayer = () => {
   const {currentTrack, isPlaying, currentTime, duration, volume, error, toggle, seek, setVolume} = usePlayback();
   const {playlist, playlistName, setPlaylistName, select, next, prev, add, reorder} = usePlaylist();
   const {isInteracting, isInteracted, isTapGuarded} = useInteraction();
-  const {enabled: visualizerEnabled, currentPresetName, controls: visualizerControls} = useVisualizer();
+  const {enabled: visualizerEnabled, currentPresetName, isCurrentBlacklisted, controls: visualizerControls} = useVisualizer();
   const {settings, updateSettings} = useSettings();
   const {ui} = settings;
 
@@ -182,6 +182,9 @@ const MusicPlayer = () => {
       else if(e.code === 'ArrowDown') {
         prev();
       }
+      else if(e.code === 'KeyD') {
+        visualizerControls.toggleBlacklistPreset();
+      }
       else if(e.code === 'Enter') {
         if(e.shiftKey) {
           fileInputRef.current?.click();
@@ -259,6 +262,8 @@ const MusicPlayer = () => {
           name={currentPresetName}
           mode={ui.presetVisibility}
           active={isInteracting}
+          isBlacklisted={isCurrentBlacklisted}
+          onToggleBlacklist={visualizerControls.toggleBlacklistPreset}
           onPrev={visualizerControls.prevPreset}
           onNext={visualizerControls.nextPreset}
         />
@@ -288,6 +293,8 @@ const MusicPlayer = () => {
             onReorder={reorder}
             playlistName={playlistName}
             onPlaylistNameChange={setPlaylistName}
+            effects={ui.titleEffects}
+            active={controlsActive}
             />
           </div>
         )}

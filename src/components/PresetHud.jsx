@@ -17,13 +17,13 @@
  * @param {() => void} onPrev
  * @param {() => void} onNext
  */
-import {ChevronLeft, ChevronRight} from 'lucide-react';
+import {Ban, ChevronLeft, ChevronRight} from 'lucide-react';
 import HintTooltip from './HintTooltip';
 import {AppConfig} from '@/config/AppConfig';
 import {SHORTCUTS} from '@/config/shortcuts';
 import {useFlashOnChange} from '@/hooks/useFlashOnChange';
 
-const PresetHud = ({name, mode = 'auto', active, onPrev, onNext}) => {
+const PresetHud = ({name, mode = 'auto', active, isBlacklisted = false, onToggleBlacklist, onPrev, onNext}) => {
   const flashing = useFlashOnChange(name, AppConfig.PRESET_FLASH_MS);
 
   if(!name) return null;
@@ -53,6 +53,17 @@ const PresetHud = ({name, mode = 'auto', active, onPrev, onNext}) => {
       <HintTooltip content={SHORTCUTS.nextPreset.label} shortcut={SHORTCUTS.nextPreset.keys} side="bottom">
         <button type="button" onClick={onNext} className={`hud-button ${buttonState}`} aria-label={SHORTCUTS.nextPreset.label}>
           <ChevronRight className="h-4 w-4" />
+        </button>
+      </HintTooltip>
+      <HintTooltip content={SHORTCUTS.toggleBlacklist.label} shortcut={SHORTCUTS.toggleBlacklist.keys} side="bottom">
+        <button
+          type="button"
+          onClick={onToggleBlacklist}
+          className={`hud-button ${buttonState} ${isBlacklisted ? 'text-red-400' : ''}`}
+          aria-label={SHORTCUTS.toggleBlacklist.label}
+          aria-pressed={isBlacklisted}
+        >
+          <Ban className="h-4 w-4" />
         </button>
       </HintTooltip>
     </div>

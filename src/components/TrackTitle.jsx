@@ -1,6 +1,6 @@
 /**
  * TrackTitle — the current song title rendered as inline SVG, in the same
- * visual language as /zuko_disco_centered.svg: shadow → outline → fill →
+ * visual language as /assets/zuko_disco_centered.svg: shadow → outline → fill →
  * neon rim layers, with every "Zuko" filled by the disco mosaic.
  *
  * Why SVG: a stroked copy under the fill gives a real outline (think ASS

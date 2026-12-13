@@ -1,3 +1,24 @@
+@font-face {
+  font-family: 'Casino3D';
+  src: url('/assets/fonts/Casino3D.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CasinoShadow';
+  src: url('/assets/fonts/CasinoShadow.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Casino3DMarquee';
+  src: url('/assets/fonts/Casino3DMarquee.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -370,13 +391,7 @@
   53%, 100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(.2); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .slash-word__body,
-  .slash-word__half,
-  .slash-word__blade,
-  .slash-word__sparks i { animation: none; }
-  .slash-word { opacity: 0; }
-  .slash-word:first-of-type { opacity: 1; }
-  .slash-word__half { clip-path: none; }
-  .slash-word__half--bottom { opacity: 0; }
-}
+/* The slash title intentionally keeps animating under prefers-reduced-motion:
+   on iOS Safari that media query matched (device Reduce-Motion) and froze the
+   title to a static "Zuko the Coder". It's a decorative hero title, so it runs
+   regardless. (The track-title block keeps its own reduced-motion fallback.) */

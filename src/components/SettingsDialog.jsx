@@ -8,7 +8,7 @@
  * The content carries the `dark` class so the vendored shadcn primitives
  * (Switch, Slider, Tabs, ToggleGroup) resolve their dark theme tokens.
  */
-import {ChevronLeft, ChevronRight, Shuffle} from 'lucide-react';
+import {Ban, ChevronLeft, ChevronRight, Shuffle, Trash2} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Label} from '@/components/ui/label';
@@ -126,11 +126,15 @@ const ChoiceRow = ({label, hint, value, options, onChange, stacked = false}) => 
 
 const SettingsDialog = ({open, onOpenChange}) => {
   const {settings, updateSettings, resetSettings} = useSettings();
-  const {enabled, ready, currentPresetName, controls} = useVisualizer();
+  const {enabled, ready, currentPresetName, isCurrentBlacklisted, controls} = useVisualizer();
   const {ui, visualizer} = settings;
 
   const setUi = (patch) => updateSettings('ui', patch);
   const setVisualizer = (patch) => updateSettings('visualizer', patch);
+
+  /* recomputed every render; the VisualizerProvider value changes identity on
+     each blacklist mutation, so this list stays current without extra wiring */
+  const blacklist = controls.getBlacklist?.() ?? [];
 
   return (
   <Dialog open={open} onOpenChange={onOpenChange}>
@@ -255,6 +259,16 @@ const SettingsDialog = ({open, onOpenChange}) => {
                 <Button size="icon" variant="ghost" onClick={controls.nextPreset} aria-label={SHORTCUTS.nextPreset.label}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={controls.toggleBlacklistPreset}
+                  aria-label={SHORTCUTS.toggleBlacklist.label}
+                  aria-pressed={isCurrentBlacklisted}
+                  className={isCurrentBlacklisted ? 'text-red-400' : ''}
+                >
+                  <Ban className="h-4 w-4" />
+                </Button>
               </div>
 
               <Section title="Renderer">
@@ -308,6 +322,29 @@ const SettingsDialog = ({open, onOpenChange}) => {
                   step={0.1}
                   onChange={(blendTime) => setVisualizer({blendTime})}
                 />
+              </Section>
+
+              <Section title="Blacklisted presets">
+                {blacklist.length === 0 ? (
+                  <p className="py-3 text-[13px] leading-snug text-zinc-500">
+                    None. Press <kbd className="kbd">D</kbd> (or the <Ban className="inline h-3 w-3 align-[-1px]" /> button) to skip the current preset for good.
+                  </p>
+                ) : (
+                  blacklist.map((name) => (
+                    <div key={name} className="flex items-center justify-between gap-3 py-2">
+                      <span className="min-w-0 break-words font-mono text-[12px] leading-snug text-zinc-300">{name}</span>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="shrink-0 text-zinc-400 hover:text-red-400"
+                        onClick={() => controls.removeFromBlacklist(name)}
+                        aria-label={`Remove ${name} from blacklist`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))
+                )}
               </Section>
             </TabsContent>
 
